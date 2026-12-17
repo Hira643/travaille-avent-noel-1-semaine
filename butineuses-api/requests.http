@@ -1,0 +1,196 @@
+# VS Code REST Client : exécuter les blocs dans l’ordre sur une base d’exercice neuve.
+@base = http://localhost:3000
+@adherent = {{creationAdherent.response.body.$.num_adherent}}
+@ruche = {{creationRuche.response.body.$.num_ruche}}
+@marche = {{creationMarche.response.body.$.num_marche}}
+
+### Créer l’apicultrice
+# @name creationAdherent
+POST {{base}}/apiculteurs
+Content-Type: application/json
+
+{
+  "nom": "Martin",
+  "prenom": "Léa",
+  "telephone": "0612345678",
+  "date_adhesion": "2025-02-01"
+}
+
+### Lister les apiculteurs
+GET {{base}}/apiculteurs
+
+### Mettre à jour sa fiche
+PUT {{base}}/apiculteurs/{{adherent}}
+Content-Type: application/json
+
+{
+  "nom": "Martin",
+  "prenom": "Léa",
+  "telephone": "0601020304",
+  "date_adhesion": "2025-02-01"
+}
+
+### Créer le rucher « Le Verger »
+POST {{base}}/ruchers
+Content-Type: application/json
+
+{
+  "code_rucher": "VERGER",
+  "nom_rucher": "Le Verger",
+  "commune": "Tours",
+  "type_emplacement": "rural",
+  "num_adherent": {{adherent}}
+}
+
+### Créer le rucher « Le Bois »
+POST {{base}}/ruchers
+Content-Type: application/json
+
+{
+  "code_rucher": "BOIS",
+  "nom_rucher": "Le Bois",
+  "commune": "Amboise",
+  "type_emplacement": "forestier",
+  "num_adherent": {{adherent}}
+}
+
+### Revoir l’apicultrice et ses deux ruchers
+GET {{base}}/apiculteurs/{{adherent}}
+
+### Voir les ruchers avec leur responsable
+GET {{base}}/ruchers
+
+### Installer une ruche au Verger
+# @name creationRuche
+POST {{base}}/ruches
+Content-Type: application/json
+
+{
+  "modele": "Dadant",
+  "date_installation": "2025-03-01",
+  "annee_reine": 2024,
+  "code_rucher": "VERGER"
+}
+
+### Consulter la ruche
+GET {{base}}/ruches/{{ruche}}
+
+### Enregistrer une visite (répéter cet appel pour tester le 409)
+POST {{base}}/ruches/{{ruche}}/visites
+Content-Type: application/json
+
+{
+  "num_adherent": {{adherent}},
+  "date_visite": "2025-03-07",
+  "observations": "La reine est présente."
+}
+
+### Consulter les visites
+GET {{base}}/ruches/{{ruche}}/visites
+
+### Lister les variétés
+GET {{base}}/varietes
+
+### Enregistrer 12,50 kg au Verger
+POST {{base}}/recoltes
+Content-Type: application/json
+
+{
+  "num_ruche": {{ruche}},
+  "code_variete": "ACA",
+  "date_recolte": "2025-05-04",
+  "poids_kg": 12.5
+}
+
+### Déplacer la ruche vers Le Bois
+POST {{base}}/ruches/{{ruche}}/deplacements
+Content-Type: application/json
+
+{
+  "code_rucher": "BOIS",
+  "date_debut": "2025-05-05"
+}
+
+### Consulter les emplacements successifs
+GET {{base}}/ruches/{{ruche}}/emplacements
+
+### Lister les ruches présentes au Bois
+GET {{base}}/ruchers/BOIS/ruches
+
+### Enregistrer 3,25 kg le jour du déplacement
+POST {{base}}/recoltes
+Content-Type: application/json
+
+{
+  "num_ruche": {{ruche}},
+  "code_variete": "ACA",
+  "date_recolte": "2025-05-05",
+  "poids_kg": 3.25
+}
+
+### Filtrer les récoltes d’acacia du 5 mai inclus
+GET {{base}}/recoltes?varieteId=ACA&du=2025-05-05&au=2025-05-05
+
+### Consulter les kilos par variété
+GET {{base}}/stats/production-par-variete
+
+### Consulter les kilos par rucher
+GET {{base}}/stats/production-par-rucher
+
+### Créer un marché
+# @name creationMarche
+POST {{base}}/marches
+Content-Type: application/json
+
+{
+  "commune_marche": "Tours",
+  "date_marche": "2025-05-10"
+}
+
+### Lister les marchés
+GET {{base}}/marches
+
+### Vendre trois pots d’acacia de 250 g
+POST {{base}}/marches/{{marche}}/ventes
+Content-Type: application/json
+
+{
+  "code_variete": "ACA",
+  "code_format": "P250",
+  "quantite": 3,
+  "prix_unitaire": 4.5
+}
+
+### Consulter le chiffre d’affaires et le nombre de pots
+GET {{base}}/stats/ventes-par-marche
+
+### Tester le refus de suppression du responsable (409)
+DELETE {{base}}/apiculteurs/{{adherent}}
+
+### Tester un poids nul (400)
+POST {{base}}/recoltes
+Content-Type: application/json
+
+{
+  "num_ruche": {{ruche}},
+  "code_variete": "ACA",
+  "date_recolte": "2025-05-04",
+  "poids_kg": 0
+}
+
+### Tester un rucher inconnu (404)
+GET {{base}}/ruchers/INCONNU/ruches
+
+### Créer un adhérent sans rattachement
+# @name adherentLibre
+POST {{base}}/apiculteurs
+Content-Type: application/json
+
+{
+  "nom": "Leroux",
+  "prenom": "Paul",
+  "date_adhesion": "2025-05-11"
+}
+
+### Supprimer l’adhérent sans rattachement (204)
+DELETE {{base}}/apiculteurs/{{adherentLibre.response.body.$.num_adherent}}
